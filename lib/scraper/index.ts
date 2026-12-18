@@ -1,11 +1,13 @@
 "use server"
 
 import axios from 'axios';
+import { normalizeProductUrl } from '../product-url';
 import * as cheerio from 'cheerio';
 import { extractCurrency, extractDescription, extractPrice } from '../utils';
 
 export async function scrapeAmazonProduct(url: string) {
-  if(!url) return;
+  url = normalizeProductUrl(url);
+  if(!process.env.BRIGHT_DATA_USERNAME || !process.env.BRIGHT_DATA_PASSWORD) throw new Error("Product tracking is temporarily unavailable.");
 
   // BrightData proxy configuration
   const username = String(process.env.BRIGHT_DATA_USERNAME);
@@ -14,14 +16,14 @@ export async function scrapeAmazonProduct(url: string) {
   const session_id = (1000000 * Math.random()) | 0;
 
   const options = {
-    auth: {
-      username: `${username}-session-${session_id}`,
-      password,
+    proxy: {
+      protocol: 'http', host: 'brd.superproxy.io', port,
+      auth: { username: `${username}-session-${session_id}`, password },
     },
-    host: 'brd.superproxy.io',
-    port,
-    rejectUnauthorized: false,
-  }
+    timeout: 15000,
+    maxRedirects: 0,
+    maxContentLength: 5 * 1024 * 1024,
+  };
 
   try {
     // Fetch the product page
@@ -30,6 +32,7 @@ export async function scrapeAmazonProduct(url: string) {
 
     // Extract the product title
     const title = $('#productTitle').text().trim();
+    if(!title)throw new Error('The product page could not be read.');
     const currentPrice = extractPrice(
       $('.priceToPay span.a-price-whole'),
       $('.a.size.base.a-color-price'),
@@ -80,6 +83,6 @@ export async function scrapeAmazonProduct(url: string) {
 
     return data;
   } catch (error: any) {
-    console.log(error);
+    throw new Error("The product could not be read. Please try again later.");
   }
 }
