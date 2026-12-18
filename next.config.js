@@ -1,12 +1,7 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  experimental: {
-    serverActions: true,
-    serverComponentsExternalPackages: ['mongoose']
-  },
+module.exports = {
+  serverExternalPackages: ["mongoose"],
   images: {
-    domains: ['m.media-amazon.com']
-  }
-}
-
-module.exports = nextConfig
+    remotePatterns: [{ protocol: "https", hostname: "m.media-amazon.com" }],
+  },
+};

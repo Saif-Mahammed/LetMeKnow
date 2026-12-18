@@ -1,21 +1,15 @@
-import mongoose from 'mongoose';
-
-let isConnected = false;// Variable to track the connection status
-
-export const connectToDB = async () => {
-  mongoose.set('strictQuery', true);
-
-  if(!process.env.MONGODB_URI) return console.log('MONGODB_URI is not defined');
-
-  if(isConnected) return console.log('=> using existing database connection');
-
-  try {
-    await mongoose.connect(process.env.MONGODB_URI);
-
-    isConnected = true;
-
-    console.log('MongoDB Connected');
-  } catch (error) {
-    console.log(error)
-  }
+import mongoose from "mongoose";
+let connection: Promise<typeof mongoose> | null = null;
+export async function connectToDB() {
+  if (!process.env.MONGODB_URI)
+    throw new Error("The product library is temporarily unavailable.");
+  if (mongoose.connection.readyState === 1) return;
+  if (!connection)
+    connection = mongoose
+      .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+      .catch(() => {
+        connection = null;
+        throw new Error("The product library is temporarily unavailable.");
+      });
+  await connection;
 }

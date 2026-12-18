@@ -81,3 +81,12 @@ Follow these steps to install and run the project:
 Now, you should be able to access the project at `http://localhost:3000`.
 
 Please note that the project requires the "m.media-amazon.com" domain to be accessible for image handling. If you are unable to access this domain, you may encounter issues with image loading.
+## Interface and runtime refresh
+
+The price-watch redesign uses locally hosted Manrope and Sora, a selectable product illustration, a responsive tracking form, a clearer product library, and an accessible email-tracking dialog. The landing page describes price tracking rather than unrelated analytics. Auth, database records, and subscriptions are not migrated or deleted.
+
+Use Node.js 24, `npm ci`, `npm test`, `npm run lint`, and `npm run build`. Next.js 16 receives promise-based route parameters; database connections are awaited and reused. Empty local libraries render without requiring production credentials during build.
+
+Production tracking needs `MONGODB_URI`, `BRIGHT_DATA_USERNAME`, `BRIGHT_DATA_PASSWORD`, and the mail settings already used by `lib/nodemailer`. Do not commit credentials. Server-side product URL validation enforces a supported Amazon host and canonical product path; outbound scraping is bounded by timeout, content length, and disabled redirects. Focused URL-validation tests cover common bypasses.
+
+The hero price curve is explicitly an illustration, not a fabricated live price. Database, proxy, and email flows need verification with the hosting environment; no subscription emails were sent during interface testing.

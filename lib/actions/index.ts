@@ -1,4 +1,4 @@
-"use server"
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { normalizeProductUrl } from "../product-url";
@@ -10,24 +10,26 @@ import { User } from "@/types";
 import { generateEmailBody, sendEmail } from "../nodemailer";
 
 export async function scrapeAndStoreProduct(productUrl: string) {
-  if(!productUrl) return;
+  if (!productUrl) return;
 
   try {
     await connectToDB();
 
-    const scrapedProduct = await scrapeAmazonProduct(normalizeProductUrl(productUrl));
+    const scrapedProduct = await scrapeAmazonProduct(
+      normalizeProductUrl(productUrl),
+    );
 
-    if(!scrapedProduct) return;
+    if (!scrapedProduct) return;
 
     let product = scrapedProduct;
 
     const existingProduct = await Product.findOne({ url: scrapedProduct.url });
 
-    if(existingProduct) {
+    if (existingProduct) {
       const updatedPriceHistory: any = [
         ...existingProduct.priceHistory,
-        { price: scrapedProduct.currentPrice }
-      ]
+        { price: scrapedProduct.currentPrice },
+      ];
 
       product = {
         ...scrapedProduct,
@@ -35,19 +37,19 @@ export async function scrapeAndStoreProduct(productUrl: string) {
         lowestPrice: getLowestPrice(updatedPriceHistory),
         highestPrice: getHighestPrice(updatedPriceHistory),
         averagePrice: getAveragePrice(updatedPriceHistory),
-      }
+      };
     }
 
     const newProduct = await Product.findOneAndUpdate(
       { url: scrapedProduct.url },
       product,
-      { upsert: true, new: true }
+      { upsert: true, new: true },
     );
 
     revalidatePath(`/products/${newProduct._id}`);
     return { id: String(newProduct._id) };
   } catch (error: any) {
-    throw new Error(`Failed to create/update product: ${error.message}`)
+    throw new Error(`Failed to create/update product: ${error.message}`);
   }
 }
 
@@ -57,7 +59,7 @@ export async function getProductById(productId: string) {
 
     const product = await Product.findOne({ _id: productId });
 
-    if(!product) return null;
+    if (!product) return null;
 
     return product;
   } catch (error) {
@@ -66,6 +68,7 @@ export async function getProductById(productId: string) {
 }
 
 export async function getAllProducts() {
+  if (!process.env.MONGODB_URI) return [];
   try {
     await connectToDB();
 
@@ -83,7 +86,7 @@ export async function getSimilarProducts(productId: string) {
 
     const currentProduct = await Product.findById(productId);
 
-    if(!currentProduct) return null;
+    if (!currentProduct) return null;
 
     const similarProducts = await Product.find({
       _id: { $ne: productId },
@@ -95,24 +98,36 @@ export async function getSimilarProducts(productId: string) {
   }
 }
 
-export async function addUserEmailToProduct(productId: string, userEmail: string) {
+export async function addUserEmailToProduct(
+  productId: string,
+  userEmail: string,
+) {
+  if (typeof productId !== "string" || !/^[a-f0-9]{24}$/i.test(productId))
+    throw new Error("Invalid product.");
+  if (
+    typeof userEmail !== "string" ||
+    userEmail.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)
+  )
+    throw new Error("Enter a valid email address.");
   try {
+    await connectToDB();
     const product = await Product.findById(productId);
-
-    if(!product) return;
-
-    const userExists = product.users.some((user: User) => user.email === userEmail);
-
-    if(!userExists) {
-      product.users.push({ email: userEmail });
-
-      await product.save();
-
+    if (!product) throw new Error("Product unavailable.");
+    const email = userEmail.trim().toLowerCase();
+    const exists = product.users.some(
+      (user: User) => user.email.toLowerCase() === email,
+    );
+    if (!exists) {
       const emailContent = await generateEmailBody(product, "WELCOME");
-
-      await sendEmail(emailContent, [userEmail]);
+      await sendEmail(emailContent, [email]);
+      product.users.push({ email });
+      await product.save();
     }
-  } catch (error) {
-    console.log(error);
+    return { success: true };
+  } catch {
+    throw new Error(
+      "Price tracking could not be started. Please try again later.",
+    );
   }
 }

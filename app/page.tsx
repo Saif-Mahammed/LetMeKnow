@@ -1,54 +1,95 @@
-import HeroCarousel from "@/components/HeroCarousel"
-import Searchbar from "@/components/Searchbar"
-import Image from "next/image"
-import { getAllProducts } from "@/lib/actions"
-import ProductCard from "@/components/ProductCard"
-
-const Home = async () => {
-  const allProducts = await getAllProducts();
-
+import Searchbar from "@/components/Searchbar";
+import PriceStory from "@/components/PriceStory";
+import { getAllProducts } from "@/lib/actions";
+import ProductCard from "@/components/ProductCard";
+export const dynamic = "force-dynamic";
+export default async function Home() {
+  const products = await getAllProducts();
   return (
     <>
-      <section className="px-6 md:px-20 py-24">
-        <div className="flex max-xl:flex-col gap-16">
-          <div className="flex flex-col justify-center"> 
-            <p className="small-text">
-              Smart Shopping Starts Here:
-              <Image 
-                src="/assets/icons/arrow-right.svg"
-                alt="arrow-right"
-                width={16}
-                height={16}
-              />
+      <section className="lm-hero">
+        <div className="lm-hero-copy">
+          <p className="lm-kicker">
+            <span />
+            For the things on your wishlist.
+          </p>
+          <h1>
+            Watch the price.
+            <br />
+            Find your
+            <br />
+            moment.
+          </h1>
+          <p className="lm-intro">
+            Found something you love? Add its Amazon link, follow the price
+            history, and keep a closer eye on your next good find.
+          </p>
+          <Searchbar />
+          <p className="lm-search-note">
+            Amazon product links · Price history · Email tracking
+          </p>
+        </div>
+        <PriceStory />
+      </section>
+      <section id="how-it-works" className="lm-how">
+        <div>
+          <p className="lm-kicker">Less guessing. More perspective.</p>
+          <h2>
+            A better way
+            <br />
+            to watch a price.
+          </h2>
+        </div>
+        <div className="lm-steps">
+          <article>
+            <span>01</span>
+            <h3>Bring the link.</h3>
+            <p>
+              Copy an Amazon product link and add it above. Start with the
+              product you actually want.
             </p>
-
-            <h1 className="head-text">
-              Unleash the Power of
-              <span className="text-primary"> LetMeKnow</span>
-            </h1>
-
-            <p className="mt-6">
-              Powerful, self-serve product and growth analytics to help you convert, engage, and retain more.
+          </article>
+          <article>
+            <span>02</span>
+            <h3>See the history.</h3>
+            <p>
+              Explore the prices recorded for that product, including its
+              lowest, highest, and average price.
             </p>
-
-            <Searchbar />
-          </div>
-
-          <HeroCarousel />
+          </article>
+          <article>
+            <span>03</span>
+            <h3>Keep an eye on it.</h3>
+            <p>
+              Open the product to subscribe to price-tracking emails and revisit
+              its history as it changes.
+            </p>
+          </article>
         </div>
       </section>
-
-      <section className="trending-section">
-        <h2 className="section-text">Trending</h2>
-
-        <div className="flex flex-wrap gap-x-8 gap-y-16">
-          {allProducts?.map((product) => (
-            <ProductCard key={product._id} product={product} />
-          ))}
+      <section id="tracked-products" className="lm-products">
+        <div className="lm-section-heading">
+          <h2>Recently tracked.</h2>
+          <span>A collection of products worth a second look.</span>
         </div>
+        {products?.length ? (
+          <div className="lm-product-grid">
+            {products.map((product) => (
+              <ProductCard key={String(product._id)} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="lm-empty">
+            <span aria-hidden="true">↘</span>
+            <h3>Your next find starts with a link.</h3>
+            <p>
+              Tracked products will appear here. Add a product above to get
+              started.
+            </p>
+            <a href="#main">Track a product ↑</a>
+          </div>
+        )}
       </section>
     </>
-  )
+  );
 }
-
-export default Home

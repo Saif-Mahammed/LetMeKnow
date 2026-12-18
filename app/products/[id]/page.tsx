@@ -9,10 +9,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 type Props = {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }
 
-const ProductDetails = async ({ params: { id } }: Props) => {
+const ProductDetails = async ({ params }: Props) => {
+  const {id}=await params;
   const product: Product = await getProductById(id);
 
   if(!product) redirect('/')
@@ -102,7 +103,7 @@ const ProductDetails = async ({ params: { id } }: Props) => {
                     height={16}
                   />
                   <p className="text-sm text-primary-orange font-semibold">
-                    {product.stars || '25'}
+                    {product.stars || '—'}
                   </p>
                 </div>
 
